@@ -19,6 +19,12 @@ export interface ServerOptions {
 }
 interface Session { worker: GaWorker; controller?: AbortController; workspace: string }
 
+function workspacePath(value: string): string {
+  const workspace = value.trim()
+  if (!workspace) throw RequestError.invalidParams(undefined, 'cwd must be a non-empty workspace path')
+  return workspace
+}
+
 function promptText(params: PromptRequest): string {
   const unsupported = params.prompt.filter(block => block.type !== 'text')
   if (unsupported.length) throw RequestError.invalidParams(undefined, 'GA bridge currently accepts text prompt blocks only')
@@ -37,8 +43,9 @@ export function startServer(options: ServerOptions): AgentSideConnection {
       async authenticate(_params: AuthenticateRequest): Promise<void> {},
       async newSession(params: NewSessionRequest): Promise<NewSessionResponse> {
         if (params.mcpServers.length) throw RequestError.invalidParams(undefined, 'MCP servers are not supported by the GA bridge')
+        const workspace = workspacePath(params.cwd)
         const sessionId = randomUUID()
-        sessions.set(sessionId, { workspace: params.cwd, worker: new GaWorker({ ...options, commandArgs: options.workerArgs, workspace: params.cwd }) })
+        sessions.set(sessionId, { workspace, worker: new GaWorker({ ...options, commandArgs: options.workerArgs, workspace }) })
         return { sessionId }
       },
       async prompt(params: PromptRequest): Promise<PromptResponse> {
@@ -54,7 +61,9 @@ export function startServer(options: ServerOptions): AgentSideConnection {
         } finally { session.controller = undefined }
       },
       async cancel(params: CancelNotification): Promise<void> {
-        const session = sessions.get(params.sessionId); session?.controller?.abort(); session?.worker.cancel()
+        const session = sessions.get(params.sessionId)
+        session?.controller?.abort()
+        session?.worker.cancel()
       },
     }
   }

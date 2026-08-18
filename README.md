@@ -26,6 +26,12 @@ npm run build
 node dist/src/bin.js --ga-root C:/path/to/ga-admin-runtime --python C:/path/to/python.exe
 ```
 
+For an alternate worker entrypoint (useful for wrappers or diagnostics), pass repeated `--worker-arg` values. This replaces the default `-u <ga-root>/cmd/chat_worker.py` arguments:
+
+```bash
+node dist/src/bin.js --ga-root C:/path/to/ga-admin-runtime --python C:/path/to/python.exe --worker-arg -u --worker-arg C:/path/to/worker.py
+```
+
 `stdout` is reserved exclusively for ACP JSON-RPC. Runtime diagnostics go to `stderr`.
 
 ## DeepSeek Harness / Cordis
@@ -35,6 +41,10 @@ Install the bridge into the DSH profile module area (or otherwise make it resolv
 The bridge declares Cordis and `dsh-subagent-acp` as peer dependencies so it always uses the Harness host's service identities instead of installing a private second DSH runtime. The host composition must already provide the ACP plugin's required `subagents`, `agent`, `subprocessLocal`, `llm`, and `session` services; the shipped DSH web profile does. The plugin registers provider `genericagent` by default. Delegating agents can then select that provider through their normal DSH subagent configuration.
 
 Each ACP session owns an isolated GA worker and maps the ACP `cwd` to GA's workspace. Text chunks are forwarded as `agent_message_chunk`; cancellation terminates only that session's worker. GA remains out of process and keeps its own model, tools, memory, and execution loop.
+
+## Worker lifecycle
+
+Each ACP session owns one worker process per prompt. The bridge forwards streamed `delta` and `chunk` events, persists the worker's returned state for the next turn, rejects malformed or prematurely terminated workers, and kills the process on ACP cancellation, session shutdown, or connection close. The `cwd` supplied by ACP is used as the worker workspace and must be non-empty.
 
 ## Current scope
 

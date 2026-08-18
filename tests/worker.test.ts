@@ -15,3 +15,23 @@ test('GaWorker streams chunks and preserves session state', async () => {
   assert.equal(result, 'hello world')
   assert.deepEqual(chunks, ['hello ', 'world'])
 })
+
+test('GaWorker rejects when the worker exits before done', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'ga-bridge-'))
+  const fixture = join(root, 'exit-worker.mjs')
+  await writeFile(fixture, `process.stdin.resume(); process.exit(0)`)
+  const worker = new GaWorker({ gaRoot: root, python: process.execPath, commandArgs: [fixture], workspace: root })
+  await assert.rejects(worker.prompt('test', async () => undefined), /exited before completing/)
+})
+
+test('GaWorker stops a cancelled prompt without leaving the child attached', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'ga-bridge-'))
+  const fixture = join(root, 'cancel-worker.mjs')
+  await writeFile(fixture, `setInterval(() => {}, 1000)`)
+  const worker = new GaWorker({ gaRoot: root, python: process.execPath, commandArgs: [fixture], workspace: root })
+  const controller = new AbortController()
+  const pending = worker.prompt('test', async () => undefined, controller.signal)
+  controller.abort()
+  await assert.rejects(pending)
+  assert.doesNotThrow(() => worker.cancel())
+})
