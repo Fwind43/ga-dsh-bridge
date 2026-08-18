@@ -1,0 +1,8 @@
+# Add this plugin beside the normal dsh subagent/subprocess composition.
+plugins:
+  - name: "@genericagent/dsh-bridge"
+    config:
+      gaRoot: "C:/path/to/ga-admin-runtime"
+      python: "C:/path/to/python.exe"
+      providerName: "genericagent"
+      permission: "allow"
