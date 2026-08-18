@@ -30,7 +30,9 @@ node dist/src/bin.js --ga-root C:/path/to/ga-admin-runtime --python C:/path/to/p
 
 ## DeepSeek Harness / Cordis
 
-Load `@genericagent/dsh-bridge` in the same Cordis composition that provides `subagents` and `subprocess`. See [`examples/cordis.yml`](examples/cordis.yml). The plugin registers provider `genericagent` by default. Delegating agents can then select that subagent provider through their normal DSH subagent configuration.
+Install the bridge into the DSH profile module area (or otherwise make it resolvable by that profile), then merge [`examples/cordis.patch.yml`](examples/cordis.patch.yml) into **`$DSH_HOME/cordis.patch.yml`**. This is a host-composition plugin: do **not** put it in `config/agent-presets/*/agent.cordis.yml` or copy a standard agent preset into the host patch. Mounting it through an agent preset can mount agent-scoped rows twice and fail session resume with a duplicate `deployment:persona` section.
+
+The bridge declares Cordis and `dsh-subagent-acp` as peer dependencies so it always uses the Harness host's service identities instead of installing a private second DSH runtime. The host composition must already provide the ACP plugin's required `subagents`, `agent`, `subprocessLocal`, `llm`, and `session` services; the shipped DSH web profile does. The plugin registers provider `genericagent` by default. Delegating agents can then select that provider through their normal DSH subagent configuration.
 
 Each ACP session owns an isolated GA worker and maps the ACP `cwd` to GA's workspace. Text chunks are forwarded as `agent_message_chunk`; cancellation terminates only that session's worker. GA remains out of process and keeps its own model, tools, memory, and execution loop.
 

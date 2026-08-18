@@ -1,0 +1,11 @@
+# Merge this row into $DSH_HOME/cordis.patch.yml.
+# This is a HOST composition patch. Do not add it to an agent preset's
+# agent.cordis.yml: doing that remounts agent-scoped rows such as persona.
+- insert:
+    - id: genericagent-acp-bridge
+      name: '@genericagent/dsh-bridge'
+      config:
+        gaRoot: 'C:/path/to/ga-admin-runtime'
+        python: 'C:/path/to/python.exe'
+        providerName: genericagent
+        permission: allow
