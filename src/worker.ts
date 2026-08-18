@@ -26,7 +26,13 @@ export class GaWorker {
     const args = this.options.commandArgs ?? ['-u', script]
     const child = spawn(this.options.python, args, {
       cwd: this.options.workspace,
-      env: { ...process.env, ...this.options.env, GA_ROOT: resolve(this.options.gaRoot), PYTHONUTF8: '1' },
+      env: {
+        ...process.env,
+        ...this.options.env,
+        GA_ROOT: resolve(this.options.gaRoot),
+        PYTHONPATH: [resolve(this.options.gaRoot), this.options.env?.PYTHONPATH, process.env.PYTHONPATH].filter(Boolean).join(process.platform === 'win32' ? ';' : ':'),
+        PYTHONUTF8: '1',
+      },
       stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
     })
     this.child = child

@@ -40,6 +40,8 @@ Install the bridge into the DSH profile module area (or otherwise make it resolv
 
 The bridge declares Cordis and `dsh-subagent-acp` as peer dependencies so it always uses the Harness host's service identities instead of installing a private second DSH runtime. The host composition must already provide the ACP plugin's required `subagents`, `agent`, `subprocessLocal`, `llm`, and `session` services; the shipped DSH web profile does. The plugin registers provider `genericagent` by default. Delegating agents can then select that provider through their normal DSH subagent configuration.
 
+When `gaRoot` points at a GA Admin runtime, the bridge reads its `config.local.json` and uses the configured `ga_root` as the GenericAgent Python source root. That root is also added to `PYTHONPATH`, so layouts with `cmd/chat_worker.py` in the Admin directory and `agentmain.py` in the configured source directory work without duplicating the source tree.
+
 Each ACP session owns an isolated GA worker and maps the ACP `cwd` to GA's workspace. Text chunks are forwarded as `agent_message_chunk`; cancellation terminates only that session's worker. GA remains out of process and keeps its own model, tools, memory, and execution loop.
 
 ## Worker lifecycle
